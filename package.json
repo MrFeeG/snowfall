@@ -1,0 +1,49 @@
+{
+  "name": "@winiswin/snowfall",
+  "version": "1.0.0",
+  "type": "module",
+  "license": "MIT",
+  "description": "Seasonal snowfall with interactive accumulation for browsers and React",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/MrFeeG/snowfall.git"
+  },
+  "homepage": "https://mrfeeg.github.io/snowfall/",
+  "files": [
+    "docs/dist"
+  ],
+  "exports": {
+    ".": {
+      "types": "./docs/dist/index.d.ts",
+      "import": "./docs/dist/index.js"
+    },
+    "./react": {
+      "types": "./docs/dist/react.d.ts",
+      "import": "./docs/dist/react.js"
+    }
+  },
+  "peerDependencies": {
+    "react": ">=18"
+  },
+  "peerDependenciesMeta": {
+    "react": {
+      "optional": true
+    }
+  },
+  "scripts": {
+    "build": "tsc",
+    "prepack": "npm run build",
+    "test": "npm run build && node --test tests/*.mjs"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.4",
+    "playwright": "^1.58.2",
+    "prettier": "^3.10.3",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "typescript": "^5.9.3"
+  }
+}

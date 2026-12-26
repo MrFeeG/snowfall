@@ -1,0 +1,420 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Snowfall · Interactive playground</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: #08172a;
+        color: #f8fbff;
+        font:
+          16px system-ui,
+          sans-serif;
+      }
+      main {
+        min-height: 100svh;
+        position: relative;
+        isolation: isolate;
+        background: linear-gradient(#081730, #264676 49%, #df9294 82%);
+        overflow: hidden;
+      }
+      #scene {
+        position: absolute;
+        bottom: 0;
+        width: 100%;
+        height: 100%;
+        z-index: -1;
+      }
+      nav,
+      section,
+      footer {
+        width: min(1160px, 90%);
+        margin: auto;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+      nav {
+        height: 90px;
+        border-bottom: 1px solid #ffffff23;
+      }
+      nav strong {
+        font-size: 21px;
+        letter-spacing: -0.6px;
+      }
+      nav span {
+        color: #8de1fc;
+        margin-right: 8px;
+      }
+      a {
+        color: inherit;
+        text-decoration: none;
+      }
+      a:hover {
+        text-decoration: underline;
+      }
+      section {
+        min-height: calc(100svh - 158px);
+        padding: 65px 0 105px;
+        gap: 40px;
+      }
+      article {
+        max-width: 570px;
+      }
+      small,
+      footer {
+        font: 600 12px monospace;
+        letter-spacing: 2px;
+        color: #b8e9ff;
+      }
+      h1 {
+        font: normal clamp(68px, 9vw, 134px)/1 Georgia;
+        letter-spacing: -0.07em;
+        margin: 15px 0 24px;
+      }
+      p {
+        font-size: 19px;
+        line-height: 1.55;
+        color: #e3eeff;
+        max-width: 440px;
+        text-shadow: 0 1px 5px #152744;
+      }
+      button {
+        font: 600 15px system-ui;
+        border: 1px solid #ffffff50;
+        border-radius: 13px;
+        color: white;
+        background: #153257;
+        cursor: pointer;
+        padding: 14px 19px;
+      }
+      button:hover {
+        background: #234674;
+      }
+      button[aria-pressed="true"] {
+        background: #b5efff;
+        color: #0a2038;
+      }
+      .actions {
+        display: flex;
+        gap: 12px;
+        flex-wrap: wrap;
+        margin-top: 38px;
+      }
+      aside {
+        width: 340px;
+        flex-shrink: 0;
+        border: 1px solid #ffffff38;
+        border-radius: 24px;
+        background: #091c35ed;
+        padding: 27px;
+        box-shadow: 0 20px 60px #08132844;
+      }
+      header,
+      label {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+      }
+      header {
+        font-size: 20px;
+        font-weight: 600;
+      }
+      #reset {
+        border: 0;
+        color: #b7dbfa;
+        padding: 5px 0;
+        font-weight: 400;
+        background: none;
+      }
+      label {
+        margin-top: 21px;
+        font-size: 15px;
+      }
+      output {
+        font: 14px monospace;
+        color: #a0e8ff;
+      }
+      input {
+        accent-color: #95e4ff;
+        cursor: pointer;
+      }
+      input[type="range"] {
+        display: block;
+        width: 100%;
+        margin: 12px 0 0;
+      }
+      input[type="checkbox"] {
+        width: 19px;
+        height: 19px;
+      }
+      input[type="color"] {
+        width: 38px;
+        height: 26px;
+        border: none;
+        background: transparent;
+      }
+      hr {
+        border: 0;
+        border-top: 1px solid #ffffff26;
+        margin: 24px 0 0;
+      }
+      footer {
+        height: 68px;
+        font-size: 11px;
+        letter-spacing: 1px;
+      }
+      #status {
+        font: 14px system-ui;
+        color: white;
+        margin-top: 18px;
+        min-height: 20px;
+      }
+      @media (max-width: 800px) {
+        section {
+          display: block;
+          padding: 56px 0 140px;
+        }
+        aside {
+          margin-top: 40px;
+          width: 100%;
+        }
+        nav {
+          height: 72px;
+        }
+        p {
+          font-size: 17px;
+        }
+        footer {
+          font-size: 10px;
+        }
+        button {
+          padding: 12px;
+        }
+        #scene {
+          height: 70%;
+        }
+        main {
+          background: linear-gradient(#081730, #264676 60%, #df9294 88%);
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <svg
+        id="scene"
+        aria-hidden="true"
+        viewBox="0 0 1440 900"
+        preserveAspectRatio="xMidYMax slice"
+      >
+        <defs>
+          <radialGradient id="halo">
+            <stop stop-color="#ffe6bd" stop-opacity=".55" />
+            <stop offset="1" stop-color="#fff" stop-opacity="0" />
+          </radialGradient>
+          <path
+            id="pine"
+            d="M0 0L-9 25 -4 23 -16 43 -9 41 -22 65 -12 62 -28 85 -3 79 -3 94 3 94 3 79 28 85 12 62 22 65 9 41 16 43 4 23 9 25Z"
+          />
+        </defs>
+        <g id="stars" />
+        <circle cx="810" cy="204" r="156" fill="url(#halo)" />
+        <circle cx="810" cy="204" r="45" fill="#fff3dc" />
+        <path
+          fill="#6277a2"
+          d="M0 620L220 470 365 622 520 558 592 576 780 391 930 545 1170 422 1440 601V900H0Z"
+        />
+        <path
+          fill="#c8d6ed"
+          d="M592 576L780 391 930 545 798 461 854 535 771 472 744 510 754 453Z"
+        />
+        <path
+          fill="#374e79"
+          d="M0 660L194 554 446 680 670 581 728 615 946 478 1195 650 1440 495V900H0Z"
+        />
+        <path fill="#203960" d="M0 630Q426 746 736 672T1440 631V900H0Z" />
+        <g id="forest" />
+        <path fill="#97b2d5" d="M0 753Q350 689 775 759T1440 722V900H0Z" />
+        <g transform="translate(678 669)">
+          <path fill="#172943" d="M0 88V33L48 0 98 37H150V88Z" />
+          <path fill="#f1f4ff" d="M-12 40L43 -6H114L162 40H96L44 7 -8 49Z" />
+          <path
+            fill="#ffcf86"
+            d="M28 48H43V67H28ZM49 48H64V67H49ZM108 52H131V68H108Z"
+          />
+          <circle cx="45" cy="58" r="54" fill="url(#halo)" />
+        </g>
+        <path fill="#506e96" d="M0 731Q407 850 793 774T1440 764V900H0Z" />
+        <g id="front" />
+        <path fill="#08172a" d="M0 767Q526 873 927 809T1440 771V900H0Z" />
+      </svg>
+      <nav>
+        <strong><span>❄</span> Snowfall</strong
+        ><a href="https://github.com/MrFeeG/snowfall">GitHub ↗</a>
+      </nav>
+      <section>
+        <article>
+          <small>INTERACTIVE PLAYGROUND</small>
+          <h1>Snowfall</h1>
+          <p>
+            Bring winter to your website. Tune the weather, then hover over the
+            buttons to shake the snow loose.
+          </p>
+          <div class="actions">
+            <button id="toggle" data-snow aria-pressed="true">❄ Snow on</button
+            ><button id="copy" data-snow>Copy install command</button>
+          </div>
+          <div id="status" role="status"></div>
+        </article>
+        <aside data-snow>
+          <header>Weather controls<button id="reset">Reset</button></header>
+          <label for="density">Density <output></output></label
+          ><input id="density" type="range" min="0" max="160" value="64" />
+          <label for="speed">Speed <output></output></label
+          ><input
+            id="speed"
+            type="range"
+            min=".25"
+            max="3"
+            step=".25"
+            value="1"
+          />
+          <label for="wind">Wind <output></output></label
+          ><input
+            id="wind"
+            type="range"
+            min="-3"
+            max="3"
+            step=".1"
+            value=".5"
+          />
+          <label
+            >Snow color<input id="color" type="color" value="#ffffff"
+          /></label>
+          <hr />
+          <label
+            >Snow buildup<input type="checkbox" id="accumulation" checked
+          /></label>
+          <label
+            >Shake on hover<input type="checkbox" id="shakeOnHover" checked
+          /></label>
+          <label
+            >Winter only · Dec–Feb<input type="checkbox" id="seasonal"
+          /></label>
+        </aside>
+      </section>
+      <footer>
+        <span>VANILLA JS · REACT · NEXT.JS</span
+        ><a href="https://github.com/MrFeeG/snowfall#readme">DOCS ↗</a>
+      </footer>
+    </main>
+    <script type="module">
+      import { createSnowfall } from "./dist/index.js";
+      const $ = (id) => document.getElementById(id);
+      let seed = 32;
+      const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+      for (let i = 0; i < 165; i++)
+        $("stars").insertAdjacentHTML(
+          "beforeend",
+          '<circle fill="white" opacity="' +
+            rand() +
+            '" cx="' +
+            rand() * 1440 +
+            '" cy="' +
+            rand() * 500 +
+            '" r="' +
+            rand() * 1.6 +
+            '"/>',
+        );
+      for (const id of ["forest", "front"]) {
+        const front = id === "front";
+        for (let x = 0; x < 1460; x += front ? 16 : 7) {
+          const h = front
+            ? ((0.4 + rand() * 1.7) * Math.abs(x - 720)) / 650
+            : 0.3 + rand() * 0.53;
+          const y = (front ? 826 : 748) + Math.sin(x / 115) * 18;
+          $(id).insertAdjacentHTML(
+            "beforeend",
+            '<use href="#pine" fill="' +
+              (front ? "#08172a" : "#183453") +
+              '" transform="translate(' +
+              x +
+              " " +
+              (y - h * 75) +
+              ") scale(" +
+              h +
+              ')"/>',
+          );
+        }
+      }
+      const inputs = [...document.querySelectorAll("input")];
+      const motion = matchMedia("(prefers-reduced-motion: reduce)");
+      let enabled = true;
+      const snow = createSnowfall();
+      function apply() {
+        const config = { enabled };
+        for (const input of inputs) {
+          const value =
+            input.type === "range"
+              ? +input.value
+              : input.type === "checkbox"
+                ? input.checked
+                : input.value;
+          config[input.id] = value;
+          if (input.type === "range")
+            input.previousElementSibling.querySelector("output").value =
+              value + (input.id === "speed" ? "×" : "");
+        }
+        $("shakeOnHover").disabled = !config.accumulation;
+        $("toggle").setAttribute("aria-pressed", String(enabled));
+        $("toggle").textContent = enabled ? "❄ Snow on" : "Snow off";
+        $("status").textContent = motion.matches
+          ? "Paused for reduced motion."
+          : config.seasonal && ![12, 1, 2].includes(new Date().getMonth() + 1)
+            ? "Waiting for December."
+            : "";
+        snow.update(config);
+      }
+      let timer;
+      inputs.forEach(
+        (input) =>
+          (input.oninput = () => {
+            clearTimeout(timer);
+            timer = setTimeout(apply, 90);
+          }),
+      );
+      $("toggle").onclick = () => {
+        enabled = !enabled;
+        apply();
+      };
+      $("reset").onclick = () => {
+        for (const i of inputs) {
+          i.value = i.defaultValue;
+          i.checked = i.defaultChecked;
+        }
+        enabled = true;
+        apply();
+      };
+      $("copy").onclick = async () => {
+        const cmd =
+          "npm install https://github.com/MrFeeG/snowfall/releases/download/v1.0.0/winiswin-snowfall-1.0.0.tgz";
+        try {
+          await navigator.clipboard.writeText(cmd);
+          $("status").textContent = "Install command copied.";
+        } catch {
+          $("status").textContent = cmd;
+        }
+      };
+      motion.addEventListener("change", apply);
+      apply();
+      snow.start();
+    </script>
+  </body>
+</html>
