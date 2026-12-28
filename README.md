@@ -1,21 +1,23 @@
-# ❄ Snowfall
+# ❄ Snowfall for JavaScript, React and Next.js
 
-Interactive snow for vanilla JavaScript, React and Next.js. The TypeScript core has zero runtime dependencies. React is an optional peer.
+Add animated snowfall to your website with `@mr_feeg/snowfall`. Snow collects on buttons, cards and other HTML elements marked with `data-snow`. Hover over them to shake it off.
 
-**[Try the live playground](https://mrfeeg.github.io/snowfall/)** · [Download v1.0.0](https://github.com/MrFeeG/snowfall/releases/tag/v1.0.0)
+Customize the wind, speed and snowflake density, or schedule the effect for specific months. The TypeScript core has zero runtime dependencies and respects reduced motion preferences. React is an optional peer.
+
+**[Try the live playground](https://mrfeeg.github.io/snowfall/)** · [npm package](https://www.npmjs.com/package/@mr_feeg/snowfall)
 
 ## Install
 
-Use the GitHub release archive. This version is distributed through GitHub.
+Install the public package from npm.
 
 ```sh
-npm install https://github.com/MrFeeG/snowfall/releases/download/v1.0.0/winiswin-snowfall-1.0.0.tgz
+npm install @mr_feeg/snowfall
 ```
 
 ## React and Next.js
 
 ```tsx
-import { Snowfall } from '@winiswin/snowfall/react';
+import { Snowfall } from '@mr_feeg/snowfall/react';
 
 export default function Home() {
   return (
@@ -32,7 +34,7 @@ The wrapper includes the Next.js client directive. Mount one instance in your la
 ## Vanilla JavaScript
 
 ```js
-import { createSnowfall } from '@winiswin/snowfall';
+import { createSnowfall } from '@mr_feeg/snowfall';
 
 const snow = createSnowfall({ density: 48, accumulation: true, shakeOnHover: true });
 snow.start();
@@ -56,7 +58,7 @@ Use a bundler or serve `docs/dist/index.js` directly and import it by URL. Add `
 | shakeOnHover | true | Shake caps and release up to 24 particles across the page |
 | seasonal | false | true selects December–February. Use [6,7,8] for June–August. Months follow the visitor’s local clock. |
 
-Snow starts after page load, respects reduced motion and ignores pointer input. Updating options restarts buildup. Call `stop()` before removing a vanilla app. The React wrapper cleans up on unmount.
+Snow starts as soon as the HTML is parsed, even while images are loading. Flakes start at different heights. The overlay respects reduced motion and lets clicks pass through. Updating options restarts buildup. Call `stop()` before removing a vanilla app. The React wrapper cleans up on unmount.
 
 ## Development
 

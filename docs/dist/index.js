@@ -27,14 +27,18 @@ export function createSnowfall(options = {}) {
             return;
         running = true;
         const media = matchMedia("(prefers-reduced-motion: reduce)"), mobile = matchMedia("(max-width:640px)");
-        let clear = () => { };
+        let clear;
         function render() {
-            clear();
+            clear?.();
+            clear = undefined;
             const months = config.seasonal === true ? [12, 1, 2] : config.seasonal;
             if (!config.enabled ||
                 media.matches ||
-                document.readyState !== "complete" ||
+                document.readyState === "loading" ||
                 (months && !months.includes(new Date().getMonth() + 1)))
+                return;
+            const count = Math.round(clamp(config.density, 0, 200) / (mobile.matches ? 2 : 1));
+            if (!count)
                 return;
             const layer = document.createElement("div");
             layer.setAttribute("aria-hidden", "true");
@@ -42,11 +46,10 @@ export function createSnowfall(options = {}) {
             layer.style.cssText =
                 "position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:9999;user-select:none";
             layer.style.color = config.color;
-            document.body.append(layer);
-            const count = Math.round(clamp(config.density, 0, 200) / (mobile.matches ? 2 : 1));
             const speed = clamp(config.speed, 0.1, 5);
+            const wind = clamp(config.wind, -3, 3) * 15;
             for (let i = 0; i < count; i++) {
-                const f = document.createElement("span"), size = Math.random(), wind = clamp(config.wind, -3, 3) * 15;
+                const f = document.createElement("span"), size = Math.random(), duration = (17000 - size * 8500) / speed;
                 f.textContent = i % 4 === 0 ? "❄" : "";
                 f.style.cssText =
                     "position:absolute;top:-30px;line-height:1;border-radius:50%;";
@@ -71,18 +74,20 @@ export function createSnowfall(options = {}) {
                         j * 35 +
                         "deg)",
                 })), {
-                    duration: (17000 - size * 8500) / speed,
-                    delay: (i * 8000) / count / speed,
+                    duration,
+                    delay: -((i + 0.5) / count) * duration,
                     iterations: Infinity,
                 });
             }
+            document.body.append(layer);
             clear = () => layer.remove();
-            if (!config.accumulation || !count)
+            if (!config.accumulation)
                 return;
             const style = document.createElement("style");
             style.textContent = css;
             document.head.append(style);
             const caps = new Set();
+            const ice = CSS.supports("color", config.color) ? config.color : "white";
             function remove(el) {
                 el.removeAttribute("data-sf-cap");
                 el.removeAttribute("data-sf-relative");
@@ -94,18 +99,22 @@ export function createSnowfall(options = {}) {
                 for (const el of caps)
                     if (!el.isConnected || !el.hasAttribute("data-snow"))
                         remove(el);
-                for (const el of document.querySelectorAll("[data-snow]")) {
+                // Read all positions before changing styles to avoid repeated layout.
+                const targets = Array.from(document.querySelectorAll("[data-snow]"), (el) => ({
+                    el,
+                    relative: !caps.has(el) && getComputedStyle(el).position === "static",
+                    top: el.getBoundingClientRect().top,
+                }));
+                const height = Math.max(1, innerHeight);
+                for (const { el, relative, top } of targets) {
                     if (!caps.has(el)) {
                         caps.add(el);
-                        if (getComputedStyle(el).position === "static")
+                        if (relative)
                             el.dataset.sfRelative = "";
                         el.dataset.sfCap = "";
-                        el.style.setProperty("--sf-ice", CSS.supports("color", config.color) ? config.color : "white");
+                        el.style.setProperty("--sf-ice", ice);
                     }
-                    el.style.setProperty("--sf-delay", (0.4 +
-                        clamp(el.getBoundingClientRect().top / innerHeight, 0, 1) * 9) /
-                        speed +
-                        "s");
+                    el.style.setProperty("--sf-delay", (0.4 + clamp(top / height, 0, 1) * 9) / speed + "s");
                 }
             }
             measure();
@@ -201,15 +210,16 @@ export function createSnowfall(options = {}) {
                 }
             }, 60000)
             : undefined;
-        window.addEventListener("load", render);
+        if (document.readyState === "loading")
+            document.addEventListener("DOMContentLoaded", render, { once: true });
         for (const m of [media, mobile])
             m.addEventListener("change", render);
         cleanup = () => {
             window.clearInterval(timer);
-            window.removeEventListener("load", render);
+            document.removeEventListener("DOMContentLoaded", render);
             for (const m of [media, mobile])
                 m.removeEventListener("change", render);
-            clear();
+            clear?.();
         };
         render();
     }

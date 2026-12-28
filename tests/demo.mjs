@@ -4,8 +4,8 @@ import { chromium } from "playwright";
 import { readFile } from "node:fs/promises";
 import { createElement } from "react";
 import { renderToString } from "react-dom/server";
-import { Snowfall } from "@winiswin/snowfall/react";
-import { createSnowfall } from "@winiswin/snowfall";
+import { Snowfall } from "@mr_feeg/snowfall/react";
+import { createSnowfall } from "@mr_feeg/snowfall";
 
 test("SSR imports are safe", () => {
   assert.equal(renderToString(createElement(Snowfall)), "");
@@ -21,22 +21,38 @@ test("demo controls, caps and lifecycle", async () => {
     p.setDefaultTimeout(10000);
     const errors = [];
     p.on("pageerror", (e) => errors.push(e.message));
+    const image = Promise.withResolvers();
     await p.route("http://localhost/**", async (route) => {
+      if (route.request().url().endsWith("/slow.png")) {
+        image.resolve(route);
+        return;
+      }
       const file = route.request().url().endsWith(".js")
         ? "dist/index.js"
         : "index.html";
       await route.fulfill({
-        body: await readFile("docs/" + file),
+        body: (await readFile("docs/" + file, "utf8")).replace(
+          "<body>",
+          '<body><img hidden src="/slow.png">',
+        ),
         contentType: file.endsWith("js") ? "text/javascript" : "text/html",
       });
     });
-    await p.goto("http://localhost/");
+    await p.goto("http://localhost/", { waitUntil: "domcontentloaded" });
     const count = async (n) =>
       p.waitForFunction(
         (n) => document.querySelectorAll("[data-snowfall] span").length === n,
         n,
       );
     await count(64);
+    const layer = await p.locator("[data-snowfall]").elementHandle();
+    assert.equal(await p.evaluate(() => document.readyState), "interactive");
+    assert.ok(await layer.evaluate((el) =>
+      el.getAnimations({ subtree: true }).some((a) => a.effect.getTiming().delay < 0),
+    ));
+    await (await image.promise).abort();
+    await p.waitForLoadState("load");
+    assert.ok(await layer.evaluate((el) => el.isConnected));
     await p.click("#toggle");
     await count(0);
     await p.click("#toggle");
@@ -78,6 +94,10 @@ test("demo controls, caps and lifecycle", async () => {
       window.testSnow.update({ seasonal: [new Date().getMonth() + 1] }),
     );
     await count(10);
+    await p.evaluate(() => window.testSnow.update({ density: 0 }));
+    assert.equal(await p.locator("[data-snowfall], [data-sf-cap]").count(), 0);
+    await p.evaluate(() => window.testSnow.update({ density: 201 }));
+    await count(100);
     await p.evaluate(() => window.testSnow.stop());
     await count(0);
     assert.deepEqual(errors, []);

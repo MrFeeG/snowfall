@@ -1,9 +1,25 @@
 {
-  "name": "@winiswin/snowfall",
-  "version": "1.0.0",
+  "name": "@mr_feeg/snowfall",
+  "version": "1.0.1",
   "type": "module",
   "license": "MIT",
-  "description": "Seasonal snowfall with interactive accumulation for browsers and React",
+  "description": "Interactive snowfall effect for JavaScript, React and Next.js. Animate falling snow that collects on HTML elements and shakes off on hover.",
+  "keywords": [
+    "snowfall",
+    "snow",
+    "snowflakes",
+    "snow-effect",
+    "falling-snow",
+    "snow-accumulation",
+    "react-snowfall",
+    "react",
+    "nextjs",
+    "vanilla-js",
+    "typescript",
+    "animation",
+    "winter",
+    "christmas"
+  ],
   "repository": {
     "type": "git",
     "url": "git+https://github.com/MrFeeG/snowfall.git"

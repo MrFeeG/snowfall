@@ -3,7 +3,13 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>Snowfall · Interactive playground</title>
+    <title>Snowfall for JavaScript, React and Next.js | Live Demo</title>
+    <meta
+      name="description"
+      content="Try @mr_feeg/snowfall in the interactive playground. Adjust wind, speed and snowflake density, then hover over elements to shake off the snow."
+    />
+    <link rel="canonical" href="https://mrfeeg.github.io/snowfall/" />
+    <link rel="modulepreload" href="./dist/index.js" />
     <style>
       * {
         box-sizing: border-box;
@@ -320,9 +326,9 @@
       const $ = (id) => document.getElementById(id);
       let seed = 32;
       const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+      let stars = "";
       for (let i = 0; i < 165; i++)
-        $("stars").insertAdjacentHTML(
-          "beforeend",
+        stars +=
           '<circle fill="white" opacity="' +
             rand() +
             '" cx="' +
@@ -331,17 +337,17 @@
             rand() * 500 +
             '" r="' +
             rand() * 1.6 +
-            '"/>',
-        );
+            '"/>';
+      $("stars").insertAdjacentHTML("beforeend", stars);
       for (const id of ["forest", "front"]) {
+        let trees = "";
         const front = id === "front";
         for (let x = 0; x < 1460; x += front ? 16 : 7) {
           const h = front
             ? ((0.4 + rand() * 1.7) * Math.abs(x - 720)) / 650
             : 0.3 + rand() * 0.53;
           const y = (front ? 826 : 748) + Math.sin(x / 115) * 18;
-          $(id).insertAdjacentHTML(
-            "beforeend",
+          trees +=
             '<use href="#pine" fill="' +
               (front ? "#08172a" : "#183453") +
               '" transform="translate(' +
@@ -350,9 +356,9 @@
               (y - h * 75) +
               ") scale(" +
               h +
-              ')"/>',
-          );
+              ')"/>';
         }
+        $(id).insertAdjacentHTML("beforeend", trees);
       }
       const inputs = [...document.querySelectorAll("input")];
       const motion = matchMedia("(prefers-reduced-motion: reduce)");
@@ -403,8 +409,7 @@
         apply();
       };
       $("copy").onclick = async () => {
-        const cmd =
-          "npm install https://github.com/MrFeeG/snowfall/releases/download/v1.0.0/winiswin-snowfall-1.0.0.tgz";
+        const cmd = "npm install @mr_feeg/snowfall";
         try {
           await navigator.clipboard.writeText(cmd);
           $("status").textContent = "Install command copied.";
