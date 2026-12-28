@@ -7,21 +7,26 @@ content:"";position:absolute;pointer-events:none;inset:-6px 5% auto;height:10px;
 border-radius:45%;transform-origin:50% 65%;
 background:linear-gradient(white 20%,var(--sf-ice,#eefaff) 60%,#a2bfd6);
 mask:radial-gradient(ellipse 16% 60% at 15% 70%,black 95%,transparent),radial-gradient(ellipse 20% 66% at 40% 67%,black 95%,transparent),radial-gradient(ellipse 19% 48% at 65% 75%,black 95%,transparent),radial-gradient(ellipse 12% 62% at 88% 70%,black 95%,transparent);
-animation:snowfall-settle 10s ease-out var(--sf-delay) both}
+animation:snowfall-settle calc(10s / var(--sf-speed)) ease-out calc(var(--sf-delay) / var(--sf-speed)) both}
 `;
-export function createSnowfall(options = {}) {
-    let running = false, cleanup;
-    const config = {
-        enabled: true,
-        density: 48,
-        speed: 1,
-        wind: 0.5,
-        color: "#ffffff",
-        accumulation: true,
-        shakeOnHover: true,
-        seasonal: false,
-        ...options,
+function normalize(options) {
+    const number = (value, fallback, min, max) => value !== undefined && Number.isFinite(value)
+        ? clamp(value, min, max)
+        : fallback;
+    return {
+        enabled: options.enabled ?? true,
+        density: number(options.density, 48, 0, 200),
+        speed: number(options.speed, 1, 0.1, 5),
+        wind: number(options.wind, 0.5, -3, 3),
+        color: options.color ?? "#ffffff",
+        accumulation: options.accumulation ?? true,
+        shakeOnHover: options.shakeOnHover ?? true,
+        seasonal: options.seasonal ?? false,
     };
+}
+export function createSnowfall(options = {}) {
+    let running = false, cleanup, refresh;
+    let config = normalize(options);
     function start() {
         if (running || typeof window === "undefined")
             return;
@@ -31,13 +36,14 @@ export function createSnowfall(options = {}) {
         function render() {
             clear?.();
             clear = undefined;
+            refresh = undefined;
             const months = config.seasonal === true ? [12, 1, 2] : config.seasonal;
             if (!config.enabled ||
                 media.matches ||
                 document.readyState === "loading" ||
                 (months && !months.includes(new Date().getMonth() + 1)))
                 return;
-            const count = Math.round(clamp(config.density, 0, 200) / (mobile.matches ? 2 : 1));
+            const count = Math.round(config.density / (mobile.matches ? 2 : 1));
             if (!count)
                 return;
             const layer = document.createElement("div");
@@ -45,11 +51,12 @@ export function createSnowfall(options = {}) {
             layer.dataset.snowfall = "";
             layer.style.cssText =
                 "position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:9999;user-select:none";
-            layer.style.color = config.color;
-            const speed = clamp(config.speed, 0.1, 5);
-            const wind = clamp(config.wind, -3, 3) * 15;
+            const color = () => CSS.supports("color", config.color) ? config.color : "white";
+            layer.style.color = color();
+            const wind = config.wind * 15;
+            const flakes = [];
             for (let i = 0; i < count; i++) {
-                const f = document.createElement("span"), size = Math.random(), duration = (17000 - size * 8500) / speed;
+                const f = document.createElement("span"), size = Math.random(), duration = 17000 - size * 8500;
                 f.textContent = i % 4 === 0 ? "❄" : "";
                 f.style.cssText =
                     "position:absolute;top:-30px;line-height:1;border-radius:50%;";
@@ -65,7 +72,7 @@ export function createSnowfall(options = {}) {
                 }
                 layer.append(f);
                 const sway = 2 + Math.random() * 4;
-                f.animate(Array.from({ length: 9 }, (_, j) => ({
+                const animation = f.animate(Array.from({ length: 9 }, (_, j) => ({
                     transform: "translate(" +
                         ((wind * j) / 8 + Math.sin((j * Math.PI) / 2) * sway) +
                         "vw," +
@@ -78,34 +85,67 @@ export function createSnowfall(options = {}) {
                     delay: -((i + 0.5) / count) * duration,
                     iterations: Infinity,
                 });
+                animation.playbackRate = config.speed;
+                flakes.push(animation);
             }
             document.body.append(layer);
             clear = () => layer.remove();
+            const caps = new Set();
+            refresh = (previous) => {
+                if (previous.color !== config.color) {
+                    const ice = color();
+                    layer.style.color = ice;
+                    for (const el of caps)
+                        el.style.setProperty("--sf-ice", ice);
+                }
+                if (previous.speed !== config.speed) {
+                    for (const flake of flakes)
+                        flake.updatePlaybackRate(config.speed);
+                    // Scale elapsed time with the CSS duration to preserve buildup progress.
+                    if (!caps.size)
+                        return;
+                    const settling = document
+                        .getAnimations()
+                        .filter((a) => a instanceof CSSAnimation &&
+                        a.animationName === "snowfall-settle" &&
+                        a.effect instanceof KeyframeEffect &&
+                        caps.has(a.effect.target));
+                    for (const el of caps)
+                        el.style.setProperty("--sf-speed", String(config.speed));
+                    for (const a of settling)
+                        a.currentTime =
+                            (Number(a.currentTime) * previous.speed) / config.speed;
+                }
+            };
             if (!config.accumulation)
                 return;
             const style = document.createElement("style");
             style.textContent = css;
             document.head.append(style);
-            const caps = new Set();
-            const ice = CSS.supports("color", config.color) ? config.color : "white";
             function remove(el) {
                 el.removeAttribute("data-sf-cap");
                 el.removeAttribute("data-sf-relative");
                 el.style.removeProperty("--sf-delay");
+                el.style.removeProperty("--sf-speed");
                 el.style.removeProperty("--sf-ice");
                 caps.delete(el);
             }
-            function measure() {
-                for (const el of caps)
-                    if (!el.isConnected || !el.hasAttribute("data-snow"))
-                        remove(el);
-                // Read all positions before changing styles to avoid repeated layout.
-                const targets = Array.from(document.querySelectorAll("[data-snow]"), (el) => ({
-                    el,
-                    relative: !caps.has(el) && getComputedStyle(el).position === "static",
-                    top: el.getBoundingClientRect().top,
-                }));
+            function measure(elements) {
+                const targets = [];
+                for (const el of elements) {
+                    if (!document.body.contains(el) || !el.hasAttribute("data-snow")) {
+                        if (caps.has(el))
+                            remove(el);
+                        continue;
+                    }
+                    targets.push({
+                        el,
+                        relative: !caps.has(el) && getComputedStyle(el).position === "static",
+                        top: el.getBoundingClientRect().top,
+                    });
+                }
                 const height = Math.max(1, innerHeight);
+                const ice = color();
                 for (const { el, relative, top } of targets) {
                     if (!caps.has(el)) {
                         caps.add(el);
@@ -113,24 +153,48 @@ export function createSnowfall(options = {}) {
                             el.dataset.sfRelative = "";
                         el.dataset.sfCap = "";
                         el.style.setProperty("--sf-ice", ice);
+                        el.style.setProperty("--sf-speed", String(config.speed));
                     }
-                    el.style.setProperty("--sf-delay", (0.4 + clamp(top / height, 0, 1) * 9) / speed + "s");
+                    el.style.setProperty("--sf-delay", 0.4 + clamp(top / height, 0, 1) * 9 + "s");
                 }
             }
-            measure();
+            measure(document.querySelectorAll("[data-snow]"));
+            const pending = new Set();
             let frame = 0;
             function schedule() {
-                if (!frame)
+                if (!frame && pending.size)
                     frame = requestAnimationFrame(() => {
                         frame = 0;
-                        measure();
+                        measure(pending);
+                        pending.clear();
                     });
             }
+            function resize() {
+                caps.forEach((el) => pending.add(el));
+                schedule();
+            }
+            function collect(node) {
+                if (!(node instanceof Element))
+                    return;
+                const selector = "[data-snow],[data-sf-cap]";
+                if (node.matches(selector))
+                    pending.add(node);
+                node
+                    .querySelectorAll(selector)
+                    .forEach((el) => pending.add(el));
+            }
             const observer = new MutationObserver((records) => {
-                if (records.some((r) => r.type === "attributes" ||
-                    [...r.addedNodes, ...r.removedNodes].some((n) => n instanceof Element &&
-                        (n.matches("[data-snow]") || n.querySelector("[data-snow]")))))
-                    schedule();
+                for (const record of records) {
+                    if (record.target === layer)
+                        continue;
+                    if (record.type === "attributes")
+                        pending.add(record.target);
+                    else {
+                        record.addedNodes.forEach(collect);
+                        record.removedNodes.forEach(collect);
+                    }
+                }
+                schedule();
             });
             observer.observe(document.body, {
                 subtree: true,
@@ -138,10 +202,12 @@ export function createSnowfall(options = {}) {
                 attributes: true,
                 attributeFilter: ["data-snow"],
             });
-            window.addEventListener("resize", schedule);
+            window.addEventListener("resize", resize);
             const cooldown = new WeakMap();
             function shed(e) {
-                if (e.pointerType === "touch" || !(e.target instanceof Element))
+                if (!config.shakeOnHover ||
+                    e.pointerType === "touch" ||
+                    !(e.target instanceof Element))
                     return;
                 const el = e.target.closest("[data-sf-cap]");
                 if (!el ||
@@ -188,12 +254,11 @@ export function createSnowfall(options = {}) {
                     fall.onfinish = () => bit.remove();
                 }
             }
-            if (config.shakeOnHover)
-                document.addEventListener("pointerover", shed);
+            document.addEventListener("pointerover", shed);
             clear = () => {
                 cancelAnimationFrame(frame);
                 observer.disconnect();
-                window.removeEventListener("resize", schedule);
+                window.removeEventListener("resize", resize);
                 document.removeEventListener("pointerover", shed);
                 caps.forEach(remove);
                 style.remove();
@@ -225,16 +290,26 @@ export function createSnowfall(options = {}) {
     }
     function stop() {
         running = false;
+        refresh = undefined;
         cleanup?.();
         cleanup = undefined;
     }
     function update(next) {
-        const restart = running;
-        if (restart)
+        const previous = config;
+        config = normalize({ ...previous, ...next });
+        if (!running)
+            return;
+        if (previous.enabled !== config.enabled ||
+            previous.density !== config.density ||
+            previous.wind !== config.wind ||
+            previous.accumulation !== config.accumulation ||
+            (previous.seasonal !== config.seasonal &&
+                String(previous.seasonal) !== String(config.seasonal))) {
             stop();
-        Object.assign(config, next);
-        if (restart)
             start();
+        }
+        else
+            refresh?.(previous);
     }
     return { start, stop, update };
 }

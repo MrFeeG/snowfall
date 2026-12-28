@@ -1,30 +1,21 @@
 "use client";
-import { useEffect } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createSnowfall, type SnowOptions } from "./index.js";
-export function Snowfall({
-  enabled,
-  density,
-  speed,
-  wind,
-  color,
-  accumulation,
-  shakeOnHover,
-  seasonal,
-}: SnowOptions) {
-  const key = JSON.stringify({
-    enabled,
-    density,
-    speed,
-    wind,
-    color,
-    accumulation,
-    shakeOnHover,
-    seasonal,
-  });
+
+export function Snowfall(options: SnowOptions) {
+  const [snow] = useState(() => createSnowfall(options));
+  const previous = useRef(options);
   useEffect(() => {
-    const snow = createSnowfall(JSON.parse(key));
     snow.start();
     return snow.stop;
-  }, [key]);
+  }, [snow]);
+  useEffect(() => {
+    // A removed prop restores its default, unlike an omitted partial update.
+    const next = { ...options };
+    for (const key of Object.keys(previous.current) as (keyof SnowOptions)[])
+      if (!(key in next)) next[key] = undefined;
+    previous.current = options;
+    snow.update(next);
+  }, [snow, options]);
   return null;
 }

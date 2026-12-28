@@ -35,10 +35,9 @@ jobs:
             exit 1
           }
           npm version "$version" --no-git-tag-version --allow-same-version --ignore-scripts
-          channel=latest
           if [[ "$PRERELEASE" == true || "$version" == *-* ]]; then
-            channel=next
+            echo "NPM_CONFIG_TAG=next" >> "$GITHUB_ENV"
           fi
-          echo "CHANNEL=$channel" >> "$GITHUB_ENV"
       # The test job rebuilt docs/dist and checked it against this commit.
-      - run: npm publish --ignore-scripts --access public --tag "$CHANNEL"
+      # Leave stable tags implicit so npm rejects accidental downgrades.
+      - run: npm publish --ignore-scripts --access public

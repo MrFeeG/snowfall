@@ -58,7 +58,11 @@ Use a bundler or serve `docs/dist/index.js` directly and import it by URL. Add `
 | shakeOnHover | true | Shake caps and release up to 24 particles across the page |
 | seasonal | false | true selects December–February. Use [6,7,8] for June–August. Months follow the visitor’s local clock. |
 
-Snow starts as soon as the HTML is parsed, even while images are loading. Flakes start at different heights. The overlay respects reduced motion and lets clicks pass through. Updating options restarts buildup. Call `stop()` before removing a vanilla app. The React wrapper cleans up on unmount.
+Snow starts as soon as the HTML is parsed, even while images are loading. Flakes start at different heights. The overlay respects reduced motion and lets clicks pass through.
+
+Change `color`, `speed` or `shakeOnHover` without restarting the snow. Other settings can restart buildup. Omit a setting in `update()` to keep its value, or pass `undefined` to restore its default. Non-finite numbers also use the defaults.
+
+Call `stop()` before removing a vanilla app. The React wrapper cleans up on unmount and restores defaults for removed props.
 
 ## Development
 
