@@ -64,4 +64,10 @@ Snow starts as soon as the HTML is parsed, even while images are loading. Flakes
 
 Use Node 22 or newer. Run `npm ci`, `npx playwright install chromium` and `npm test`. Serve the docs folder with a static server to preview the demo. Commit the generated files in docs/dist after running `npm run build`. GitHub Pages serves docs from main.
 
+## Releasing
+
+Publish a GitHub release from a commit with an up-to-date `docs/dist`. Use a new version tag such as `v1.0.2`. The workflow runs the tests and sets the npm version from the tag in the runner only. It authenticates through npm trusted publishing.
+
+Stable releases use `latest`. GitHub prereleases and tags like `v1.1.0-beta.1` use `next`. Drafts and tag pushes alone do not publish.
+
 MIT licensed.

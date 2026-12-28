@@ -1,0 +1,44 @@
+name: Publish to npm
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    uses: ./.github/workflows/test.yml
+
+  publish:
+    needs: test
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+      - name: Set package version from the release tag
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+          PRERELEASE: ${{ github.event.release.prerelease }}
+        run: |
+          version="${RELEASE_TAG#v}"
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9a-zA-Z.-]+)?$ ]] || {
+            echo "::error::Use a release tag like v1.2.3 or v1.2.3-beta.1"
+            exit 1
+          }
+          npm version "$version" --no-git-tag-version --allow-same-version --ignore-scripts
+          channel=latest
+          if [[ "$PRERELEASE" == true || "$version" == *-* ]]; then
+            channel=next
+          fi
+          echo "CHANNEL=$channel" >> "$GITHUB_ENV"
+      # The test job rebuilt docs/dist and checked it against this commit.
+      - run: npm publish --ignore-scripts --access public --tag "$CHANNEL"
